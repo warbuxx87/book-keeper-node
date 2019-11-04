@@ -214,8 +214,10 @@ func exportKeys(dataContext *util.DataContext) {
 	fmt.Println()
 	logrus.Info("Ethereum - Export")
 	logrus.Info("#####################################")
-	logrus.Info("Public: ", dataContext.EthManager.EthereumPublicKey)
-	logrus.Info("Private: ", string(privateKeyUnlocked.Bytes()))
+	_, _ = os.Stderr.WriteString("Public: " + dataContext.EthManager.EthereumPublicKey)
+	_, _ = os.Stderr.WriteString("\n")
+	_, _ = os.Stderr.WriteString("Private: " + privateKeyUnlocked.String())
+	_, _ = os.Stderr.WriteString("\n")
 	logrus.Info("#####################################")
 
 	defer privateKeyUnlocked.Seal()
