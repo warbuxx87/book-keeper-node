@@ -33,14 +33,16 @@ func BCryptVerifyPassword(inputPassword, hashedPassword string) error {
 	return nil
 }
 
-func GenerateSHA512T256Hash(data []byte) []byte {
-	shaData := sha512.Sum512_256(data)
+func GenerateSha512Hash(data []byte) []byte {
+	shaData := sha512.Sum512(data)
 	return shaData[:]
 }
 
 func EncryptData(data []byte, passphrase string) ([]byte, error) {
 
-	block, blockCipherError := aes.NewCipher(GenerateSHA512T256Hash([]byte(passphrase)))
+	generatedHash := GenerateSha512Hash([]byte(passphrase))
+
+	block, blockCipherError := aes.NewCipher(generatedHash[:32])
 
 	if blockCipherError != nil {
 		return []byte{}, blockCipherError
@@ -60,14 +62,15 @@ func EncryptData(data []byte, passphrase string) ([]byte, error) {
 		return []byte{}, readError
 	}
 
-	cipherText := gcm.Seal(nonce, nonce, data, nil)
+	cipherText := gcm.Seal(nonce, nonce, data, generatedHash[32:])
 	return cipherText, nil
 }
 
 func DecryptData(data []byte, passphrase string) ([]byte, error) {
 
-	block, blockCipherError := aes.NewCipher(GenerateSHA512T256Hash([]byte(passphrase)))
+	generatedHash := GenerateSha512Hash([]byte(passphrase))
 
+	block, blockCipherError := aes.NewCipher(generatedHash[:32])
 
 	if blockCipherError != nil {
 		return []byte{}, blockCipherError
@@ -79,7 +82,7 @@ func DecryptData(data []byte, passphrase string) ([]byte, error) {
 	}
 	nonceSize := gcm.NonceSize()
 	nonce, cipherText := data[:nonceSize], data[nonceSize:]
-	plainText, plainTextError := gcm.Open(nil, nonce, cipherText, nil)
+	plainText, plainTextError := gcm.Open(nil, nonce, cipherText, generatedHash[32:])
 	if plainTextError != nil {
 		return []byte{}, plainTextError
 	}
