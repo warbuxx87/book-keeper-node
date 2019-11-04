@@ -1,27 +1,19 @@
 package util
 
 import (
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/rand"
+	"crypto/sha512"
 	"fmt"
-	"github.com/pkg/errors"
-	"github.com/sirupsen/logrus"
-	"github.com/tkanos/gonfig"
 	"golang.org/x/crypto/bcrypt"
+	"io"
 )
-
-type Configuration struct {
-	ListenIp   string
-	ListenPort int
-
-	SentryUrl string
-
-	// 0 = Info, 1 = Debug
-	LogLevel int
-}
 
 type ActionResult struct {
 }
 
-func HashPassword(password string) (string, error) {
+func BCryptHashPassword(password string) (string, error) {
 	generatedHash, generateHashError := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 
 	if generateHashError != nil {
@@ -32,8 +24,8 @@ func HashPassword(password string) (string, error) {
 }
 
 // verifyPassword will return nil if inputPassword is same as hashedPassword
-func VerifyPassword(inputPassword, hashedPassword string) error {
-	compareHashError := bcrypt.CompareHashAndPassword([]byte(hashedPassword), []byte(inputPassword));
+func BCryptVerifyPassword(inputPassword, hashedPassword string) error {
+	compareHashError := bcrypt.CompareHashAndPassword([]byte(hashedPassword), []byte(inputPassword))
 	if compareHashError != nil {
 		return compareHashError
 	}
@@ -41,18 +33,57 @@ func VerifyPassword(inputPassword, hashedPassword string) error {
 	return nil
 }
 
+func GenerateSHA512T256Hash(data []byte) []byte {
+	shaData := sha512.Sum512_256(data)
+	return shaData[:]
+}
 
-func LoadConfigurationFile() (*Configuration, error) {
+func EncryptData(data []byte, passphrase string) ([]byte, error) {
 
-	configuration := Configuration{}
-	err := gonfig.GetConf("config.json", &configuration)
+	block, blockCipherError := aes.NewCipher(GenerateSHA512T256Hash([]byte(passphrase)))
 
-	if err != nil {
-		logrus.WithFields(logrus.Fields{}).Error(err)
-		return nil, errors.New("Failed to load configuration file")
+	if blockCipherError != nil {
+		return []byte{}, blockCipherError
 	}
 
-	return &configuration, nil
+	gcm, gcmError := cipher.NewGCM(block)
+
+	if gcmError != nil {
+		return []byte{}, gcmError
+	}
+
+	nonce := make([]byte, gcm.NonceSize())
+
+	_, readError := io.ReadFull(rand.Reader, nonce)
+
+	if readError != nil {
+		return []byte{}, readError
+	}
+
+	cipherText := gcm.Seal(nonce, nonce, data, nil)
+	return cipherText, nil
+}
+
+func DecryptData(data []byte, passphrase string) ([]byte, error) {
+
+	block, blockCipherError := aes.NewCipher(GenerateSHA512T256Hash([]byte(passphrase)))
+
+	if blockCipherError != nil {
+		return []byte{}, blockCipherError
+	}
+
+	gcm, gcmError := cipher.NewGCM(block)
+	if gcmError != nil {
+		return []byte{}, gcmError
+	}
+	nonceSize := gcm.NonceSize()
+	nonce, cipherText := data[:nonceSize], data[nonceSize:]
+	plainText, plainTextError := gcm.Open(nil, nonce, cipherText, nil)
+	if plainTextError != nil {
+		return []byte{}, plainTextError
+	}
+	return plainText, nil
+
 }
 
 func ShowBanner() {

@@ -31,7 +31,7 @@ func LoginAction(c echo.Context) error {
 		return c.JSON(http.StatusOK, &responses.SuccessFailureResponse{ErrorMessage: util.StrUserNotFoundError, Success: false})
 	}
 
-	if err := util.VerifyPassword(loginForm.Password, userModel.PasswordHash); err != nil {
+	if err := util.BCryptVerifyPassword(loginForm.Password, userModel.PasswordHash); err != nil {
 
 		dateSession, dateSessionError := session.Get("date-session", cc.Context)
 

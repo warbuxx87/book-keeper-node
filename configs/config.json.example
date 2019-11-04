@@ -1,6 +1,0 @@
-{
-  "ListenIp": "127.0.0.1",
-  "ListenPort": 7050,
-  "SentryUrl": "",
-  "LogLevel": 1
-}

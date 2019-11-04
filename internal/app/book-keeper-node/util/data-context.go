@@ -1,8 +1,11 @@
 package util
 
-import "github.com/jinzhu/gorm"
+import (
+	"bitbucket.org/project-alkemi/book-keeper-node/internal/app/book-keeper-node/managers"
+	"github.com/jinzhu/gorm"
+)
 
 type DataContext struct {
-	Database *gorm.DB
-	Config   *Configuration
+	Database   *gorm.DB
+	EthManager *managers.EthereumManager
 }

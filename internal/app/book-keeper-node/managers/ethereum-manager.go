@@ -11,6 +11,7 @@ import (
 )
 
 type EthereumManager struct {
+	EthereumUrl string
 
 }
 
@@ -22,19 +23,15 @@ func (ethereumManager *EthereumManager) CreateNewEthWallet() (string, string) {
 	}
 
 	privateKeyBytes := crypto.FromECDSA(privateKey)
-	logrus.Println(hexutil.Encode(privateKeyBytes)[2:])
 
 	publicKey := privateKey.Public()
 	publicKeyECDSA, ok := publicKey.(*ecdsa.PublicKey)
+
 	if !ok {
 		logrus.Fatal("cannot assert type: publicKey is not of type *ecdsa.PublicKey")
 	}
 
-	publicKeyBytes := crypto.FromECDSAPub(publicKeyECDSA)
-	logrus.Println(hexutil.Encode(publicKeyBytes)[4:])
-
 	address := crypto.PubkeyToAddress(*publicKeyECDSA).Hex()
-	logrus.Println(address) // 0x96216849c49358B10257cb55b28eA603c874b05E
 
 	return address, hexutil.Encode(privateKeyBytes)[2:]
 
@@ -42,7 +39,7 @@ func (ethereumManager *EthereumManager) CreateNewEthWallet() (string, string) {
 
 func (ethereumManager *EthereumManager) GetEthWalletBalance(address string) int64 {
 
-	client, err := ethclient.Dial("https://rinkeby.infura.io/")
+	client, err := ethclient.Dial(ethereumManager.EthereumUrl)
 	if err != nil {
 		logrus.Fatal(err)
 	}

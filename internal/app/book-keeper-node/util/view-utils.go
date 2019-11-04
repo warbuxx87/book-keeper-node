@@ -10,7 +10,7 @@ import (
 	"net/http"
 )
 
-func CheckForDefaultUser(database *gorm.DB, config *Configuration) {
+func CheckForDefaultUser(database *gorm.DB) {
 
 	var userModel models.UserModel
 
@@ -18,7 +18,7 @@ func CheckForDefaultUser(database *gorm.DB, config *Configuration) {
 
 	if userModelError != nil {
 
-		newPasswordHash, passwordHashError := HashPassword("admin")
+		newPasswordHash, passwordHashError := BCryptHashPassword("admin")
 
 		if passwordHashError != nil {
 			logrus.Error("Failed to generate password hash")
@@ -32,6 +32,19 @@ func CheckForDefaultUser(database *gorm.DB, config *Configuration) {
 			FirstName:    "admin",
 			LastName:     "admin",
 			EmailAddress: "admin@admin.com",
+		})
+	}
+}
+
+func CheckForEthereumDataModel(database *gorm.DB) {
+	var ethereumDataModel models.EthereumDataModel
+
+	userModelError := database.First(&ethereumDataModel, 1).Error
+
+	if userModelError != nil {
+
+		database.Create(&models.EthereumDataModel{
+			Initialized:           false,
 		})
 	}
 }
