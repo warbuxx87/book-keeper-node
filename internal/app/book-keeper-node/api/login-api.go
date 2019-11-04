@@ -4,8 +4,6 @@ import (
 	"bitbucket.org/project-alkemi/book-keeper-node/internal/app/book-keeper-node/forms"
 	"bitbucket.org/project-alkemi/book-keeper-node/internal/app/book-keeper-node/responses"
 	"bitbucket.org/project-alkemi/book-keeper-node/internal/app/book-keeper-node/util"
-	"crypto/sha256"
-	"fmt"
 	"github.com/getsentry/raven-go"
 	"github.com/gorilla/sessions"
 	"github.com/labstack/echo-contrib/session"
@@ -33,7 +31,7 @@ func LoginAction(c echo.Context) error {
 		return c.JSON(http.StatusOK, &responses.SuccessFailureResponse{ErrorMessage: util.StrUserNotFoundError, Success: false})
 	}
 
-	if userModel.PasswordHash == fmt.Sprintf("%x", sha256.Sum256([]byte(loginForm.Password))) {
+	if err := util.VerifyPassword(loginForm.Password, userModel.PasswordHash); err != nil {
 
 		dateSession, dateSessionError := session.Get("date-session", cc.Context)
 

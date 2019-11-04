@@ -5,6 +5,7 @@ import (
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 	"github.com/tkanos/gonfig"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type Configuration struct {
@@ -19,6 +20,27 @@ type Configuration struct {
 
 type ActionResult struct {
 }
+
+func HashPassword(password string) (string, error) {
+	generatedHash, generateHashError := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+
+	if generateHashError != nil {
+		return "", generateHashError
+	}
+
+	return string(generatedHash), nil
+}
+
+// verifyPassword will return nil if inputPassword is same as hashedPassword
+func VerifyPassword(inputPassword, hashedPassword string) error {
+	compareHashError := bcrypt.CompareHashAndPassword([]byte(hashedPassword), []byte(inputPassword));
+	if compareHashError != nil {
+		return compareHashError
+	}
+
+	return nil
+}
+
 
 func LoadConfigurationFile() (*Configuration, error) {
 
