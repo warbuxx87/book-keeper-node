@@ -71,12 +71,12 @@ func main() {
 	logrus.SetLevel(logrus.InfoLevel)
 	logrus.Info("Log Level: Info")
 
-	dev := flag.Bool("dev", false, "Use '$go run ./cmd/... -dev' to set to true, set to use rinkeby test net ")
-	prod := flag.Bool("prod", false, "Use '$go run ./cmd/... -prod' to set to true, set to use ethereum prod net")
-	web := flag.Bool("web", false, "Use '$go run ./cmd/... -web' to set to true, set to use web frontend")
-	export := flag.Bool("export", false, "Use '$go run ./cmd/... -export' export ethereum wallet info to cli")
-	initNode := flag.Bool("init", false, "Use '$go run ./cmd/... -init' to set to true, set to initialize the node")
-	forceInitNode := flag.Bool("forceInit", false, "Use '$go run ./cmd/... -forceInit' to set to true, set to re initialize a node")
+	dev := flag.Bool("dev", false, "Use '-dev' to use rinkeby test net ")
+	prod := flag.Bool("prod", false, "Use '-prod' to ethereum main net")
+	web := flag.Bool("web", false, "Use '-web' to use web frontend")
+	export := flag.Bool("export", false, "Use '-export' to export ethereum wallet info")
+	initNode := flag.Bool("init", false, "Use '-init' to initialize the node")
+	forceInitNode := flag.Bool("forceInit", false, "Use '-forceInit' to re initialize a node")
 	flag.Parse()
 
 	databaseConnection, databaseError := connectToDatabase()
