@@ -24,11 +24,10 @@ func CheckForDefaultUser(database *gorm.DB) {
 			logrus.Error("Failed to generate password hash")
 		}
 
-
 		database.Create(&models.UserModel{
 			UUID:         uuid.NewV4().String(),
 			Username:     "admin",
-			PasswordHash: newPasswordHash,
+			PasswordHash: string(newPasswordHash),
 			FirstName:    "admin",
 			LastName:     "admin",
 			EmailAddress: "admin@admin.com",
@@ -44,7 +43,7 @@ func CheckForEthereumDataModel(database *gorm.DB) {
 	if userModelError != nil {
 
 		database.Create(&models.EthereumDataModel{
-			Initialized:           false,
+			Initialized: false,
 		})
 	}
 }

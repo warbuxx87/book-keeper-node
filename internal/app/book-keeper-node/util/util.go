@@ -13,14 +13,14 @@ import (
 type ActionResult struct {
 }
 
-func BCryptHashPassword(password string) (string, error) {
+func BCryptHashPassword(password string) ([]byte, error) {
 	generatedHash, generateHashError := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 
 	if generateHashError != nil {
-		return "", generateHashError
+		return []byte{}, generateHashError
 	}
 
-	return string(generatedHash), nil
+	return generatedHash, nil
 }
 
 // verifyPassword will return nil if inputPassword is same as hashedPassword
@@ -67,6 +67,7 @@ func EncryptData(data []byte, passphrase string) ([]byte, error) {
 func DecryptData(data []byte, passphrase string) ([]byte, error) {
 
 	block, blockCipherError := aes.NewCipher(GenerateSHA512T256Hash([]byte(passphrase)))
+
 
 	if blockCipherError != nil {
 		return []byte{}, blockCipherError

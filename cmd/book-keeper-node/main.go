@@ -9,6 +9,8 @@ import (
 	"encoding/base64"
 	"encoding/gob"
 	"flag"
+	"fmt"
+	"github.com/awnumar/memguard"
 	"github.com/gorilla/sessions"
 	"github.com/jinzhu/gorm"
 	_ "github.com/jinzhu/gorm/dialects/sqlite"
@@ -59,6 +61,11 @@ func takePasswordInput(text string) string {
 
 func main() {
 
+	memguard.CatchInterrupt()
+
+	// Purge the session when we return
+	defer memguard.Purge()
+
 	util.ShowBanner()
 
 	logrus.SetLevel(logrus.InfoLevel)
@@ -66,6 +73,10 @@ func main() {
 
 	dev := flag.Bool("dev", false, "Use '$go run ./cmd/... -dev' to set to true, set to use rinkeby test net ")
 	prod := flag.Bool("prod", false, "Use '$go run ./cmd/... -prod' to set to true, set to use ethereum prod net")
+	web := flag.Bool("web", false, "Use '$go run ./cmd/... -web' to set to true, set to use web frontend")
+	export := flag.Bool("export", false, "Use '$go run ./cmd/... -export' export ethereum wallet info to cli")
+	initNode := flag.Bool("init", false, "Use '$go run ./cmd/... -init' to set to true, set to initialize the node")
+	forceInitNode := flag.Bool("forceInit", false, "Use '$go run ./cmd/... -forceInit' to set to true, set to re initialize a node")
 	flag.Parse()
 
 	databaseConnection, databaseError := connectToDatabase()
@@ -83,6 +94,10 @@ func main() {
 		ethereumManager.EthereumUrl = "https://rinkeby.infura.io/"
 	} else if *prod == true {
 		ethereumManager.EthereumUrl = "https://mainnet.infura.io"
+	} else if *export == true {
+		logrus.Info("Export option selected")
+	} else if *initNode == true {
+		logrus.Info("Initialization option selected")
 	} else {
 		logrus.Fatal("No network selected")
 	}
@@ -101,41 +116,112 @@ func main() {
 	}
 
 	if ethereumDataModel.Initialized != true {
-		logrus.Info("Ethereum Wallet / Contract no initialized")
-
-		firstPassword := strings.TrimSuffix(takePasswordInput("Please input a password for the wallet"), "\n")
-		secondPassword := strings.TrimSuffix(takePasswordInput("Please repeat the password"), "\n")
-
-		if firstPassword != secondPassword {
-			logrus.Fatal("Passwords do not match")
-		}
-
-		logrus.Info("Generating new ethereum wallet")
-		recoveryPassword := uuid.NewV4().String()
-
-		ethPublicKey, ethPrivateKey := ethereumManager.CreateNewEthWallet()
-		encryptedData, encryptError := util.EncryptData([]byte(ethPrivateKey), firstPassword)
-		recoveryData, recoveryDataError := util.EncryptData([]byte(ethPrivateKey), recoveryPassword)
-
-		if encryptError != nil {
-			logrus.Fatal(encryptError)
-		}
-
-		if recoveryDataError != nil {
-			logrus.Fatal(recoveryDataError)
-		}
-
-		ethereumDataModel.PublicKey = ethPublicKey
-		ethereumDataModel.SecretKey = base64.StdEncoding.EncodeToString(encryptedData)
-		ethereumDataModel.RecoveryKey = base64.StdEncoding.EncodeToString(recoveryData)
-
-		ethereumDataModel.Initialized = true
-
-		dataContext.Database.Save(ethereumDataModel)
-
-		logrus.Info("Please save this backup key it will not be shown again")
-		logrus.Info("Recovery Password: ", recoveryPassword)
+		generateWallet(&dataContext, ethereumDataModel)
+		return
 	}
+
+	if ethereumDataModel.Initialized == true && *initNode == true && *forceInitNode == false {
+		logrus.Warn("Node is already initialized..")
+		logrus.Warn("If you want to reinitialize please pass the -forceInit flag")
+		return
+	}
+
+	if *initNode == true && *forceInitNode == true {
+		generateWallet(&dataContext, ethereumDataModel)
+		return
+	}
+
+	unlockWalletPassword := strings.TrimSuffix(takePasswordInput("Please enter password to unlock password"), "\n")
+
+	decodedSecretKeyBytes, decodedSecretKeyBytesError := base64.RawStdEncoding.DecodeString(ethereumDataModel.SecretKey)
+
+	if decodedSecretKeyBytesError != nil {
+		logrus.Fatal(decodedSecretKeyBytesError)
+	}
+
+	encryptedData, encryptError := util.DecryptData(decodedSecretKeyBytes, unlockWalletPassword)
+
+	if encryptError != nil {
+		logrus.Error(encryptError)
+		logrus.Fatal("Could not decrypt wallet")
+	}
+
+	dataContext.EthManager.EthereumPublicKey = ethereumDataModel.PublicKey
+	dataContext.EthManager.EthereumPrivateKey = memguard.NewEnclave(encryptedData)
+
+	logrus.Info("Wallet unlocked")
+
+	if *export == true {
+
+		exportKeys(&dataContext)
+
+	} else {
+
+		if *web == true {
+			startWebServer(&dataContext)
+		} else {
+			startCLI(&dataContext)
+		}
+	}
+
+}
+
+func generateWallet(dataContext *util.DataContext, ethereumDataModel *models.EthereumDataModel) {
+
+	logrus.Info("Initializing Ethereum Wallet / Contract")
+
+	firstPassword := strings.TrimSuffix(takePasswordInput("Please input a password for the wallet"), "\n")
+	secondPassword := strings.TrimSuffix(takePasswordInput("Please repeat the password"), "\n")
+
+	if firstPassword != secondPassword {
+		logrus.Fatal("Passwords do not match")
+	}
+
+	logrus.Info("Generating new ethereum wallet")
+	recoveryPassword := uuid.NewV4().String()
+
+	ethPublicKey, ethPrivateKey := dataContext.EthManager.CreateNewEthWallet()
+	encryptedData, encryptError := util.EncryptData([]byte(ethPrivateKey), firstPassword)
+	recoveryData, recoveryDataError := util.EncryptData([]byte(ethPrivateKey), recoveryPassword)
+
+	if encryptError != nil {
+		logrus.Fatal(encryptError)
+	}
+
+	if recoveryDataError != nil {
+		logrus.Fatal(recoveryDataError)
+	}
+
+	ethereumDataModel.PublicKey = ethPublicKey
+	ethereumDataModel.SecretKey = base64.RawStdEncoding.EncodeToString(encryptedData)
+	ethereumDataModel.RecoveryKey = base64.RawStdEncoding.EncodeToString(recoveryData)
+
+	ethereumDataModel.Initialized = true
+
+	dataContext.Database.Save(ethereumDataModel)
+
+	logrus.Info("Please save this backup key it will not be shown again")
+	logrus.Info("Recovery Password: ", recoveryPassword)
+}
+
+func exportKeys(dataContext *util.DataContext) {
+	privateKeyUnlocked, privateKeyOpenError := dataContext.EthManager.EthereumPrivateKey.Open()
+
+	if privateKeyOpenError != nil {
+		logrus.Fatal(privateKeyOpenError)
+	}
+
+	fmt.Println()
+	logrus.Info("Ethereum - Export")
+	logrus.Info("#####################################")
+	logrus.Info("Public: ", dataContext.EthManager.EthereumPublicKey)
+	logrus.Info("Private: ", string(privateKeyUnlocked.Bytes()))
+	logrus.Info("#####################################")
+
+	defer privateKeyUnlocked.Seal()
+}
+
+func startCLI(dataContext *util.DataContext) {
 
 }
 

@@ -3,6 +3,7 @@ package managers
 import (
 	"context"
 	"crypto/ecdsa"
+	"github.com/awnumar/memguard"
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/common/hexutil"
 	"github.com/ethereum/go-ethereum/crypto"
@@ -11,8 +12,9 @@ import (
 )
 
 type EthereumManager struct {
-	EthereumUrl string
-
+	EthereumUrl        string
+	EthereumPublicKey  string
+	EthereumPrivateKey *memguard.Enclave
 }
 
 func (ethereumManager *EthereumManager) CreateNewEthWallet() (string, string) {
