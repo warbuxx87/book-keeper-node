@@ -9,6 +9,8 @@ import (
 	"github.com/ethereum/go-ethereum/crypto"
 	"github.com/ethereum/go-ethereum/ethclient"
 	"github.com/sirupsen/logrus"
+	"math"
+	"math/big"
 )
 
 type EthereumManager struct {
@@ -39,7 +41,7 @@ func (ethereumManager *EthereumManager) CreateNewEthWallet() (string, string) {
 
 }
 
-func (ethereumManager *EthereumManager) GetEthWalletBalance() int64 {
+func (ethereumManager *EthereumManager) GetEthWalletBalance() float32 {
 
 	client, err := ethclient.Dial(ethereumManager.EthereumUrl)
 	if err != nil {
@@ -54,5 +56,11 @@ func (ethereumManager *EthereumManager) GetEthWalletBalance() int64 {
 		logrus.Fatal(err)
 	}
 
-	return balance.Int64()
+	bigFloatBalance := new(big.Float)
+	bigFloatBalance.SetString(balance.String())
+	ethValue := new(big.Float).Quo(bigFloatBalance, big.NewFloat(math.Pow10(18)))
+
+	ethFloat, _ := ethValue.Float32()
+
+	return ethFloat
 }
