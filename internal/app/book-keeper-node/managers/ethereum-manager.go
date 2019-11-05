@@ -13,7 +13,7 @@ import (
 
 type EthereumManager struct {
 	EthereumUrl        string
-	EthereumPublicKey  string
+	EthereumAddress    string
 	EthereumPrivateKey *memguard.Enclave
 }
 
@@ -39,14 +39,14 @@ func (ethereumManager *EthereumManager) CreateNewEthWallet() (string, string) {
 
 }
 
-func (ethereumManager *EthereumManager) GetEthWalletBalance(address string) int64 {
+func (ethereumManager *EthereumManager) GetEthWalletBalance() int64 {
 
 	client, err := ethclient.Dial(ethereumManager.EthereumUrl)
 	if err != nil {
 		logrus.Fatal(err)
 	}
 
-	account := common.HexToAddress(address)
+	account := common.HexToAddress(ethereumManager.EthereumAddress)
 
 	balance, err := client.BalanceAt(context.Background(), account, nil)
 

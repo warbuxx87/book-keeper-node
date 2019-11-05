@@ -73,6 +73,7 @@ func main() {
 
 	dev := flag.Bool("dev", false, "Use '-dev' to use rinkeby test net ")
 	prod := flag.Bool("prod", false, "Use '-prod' to ethereum main net")
+	url := flag.String("url", "", "Use '-url' to point to your own node")
 	web := flag.Bool("web", false, "Use '-web' to use web frontend")
 	export := flag.Bool("export", false, "Use '-export' to export ethereum wallet info")
 	initNode := flag.Bool("init", false, "Use '-init' to initialize the node")
@@ -94,6 +95,8 @@ func main() {
 		ethereumManager.EthereumUrl = "https://rinkeby.infura.io/"
 	} else if *prod == true {
 		ethereumManager.EthereumUrl = "https://mainnet.infura.io"
+	} else if *url != "" {
+		ethereumManager.EthereumUrl = *url
 	} else if *export == true {
 		logrus.Info("Export option selected")
 	} else if *initNode == true {
@@ -146,7 +149,7 @@ func main() {
 		logrus.Fatal("Could not decrypt wallet")
 	}
 
-	dataContext.EthManager.EthereumPublicKey = ethereumDataModel.PublicKey
+	dataContext.EthManager.EthereumAddress = ethereumDataModel.PublicKey
 	dataContext.EthManager.EthereumPrivateKey = memguard.NewEnclave(encryptedData)
 
 	logrus.Info("Wallet unlocked")
@@ -214,7 +217,7 @@ func exportKeys(dataContext *util.DataContext) {
 	fmt.Println()
 	logrus.Info("Ethereum - Export")
 	logrus.Info("#####################################")
-	_, _ = os.Stderr.WriteString("Public: " + dataContext.EthManager.EthereumPublicKey)
+	_, _ = os.Stderr.WriteString("Public: " + dataContext.EthManager.EthereumAddress)
 	_, _ = os.Stderr.WriteString("\n")
 	_, _ = os.Stderr.WriteString("Private: " + privateKeyUnlocked.String())
 	_, _ = os.Stderr.WriteString("\n")
@@ -224,6 +227,8 @@ func exportKeys(dataContext *util.DataContext) {
 }
 
 func startCLI(dataContext *util.DataContext) {
+
+	logrus.Info(dataContext.EthManager.GetEthWalletBalance())
 
 }
 
