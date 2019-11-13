@@ -74,6 +74,7 @@ func main() {
 	dev := flag.Bool("dev", false, "Use '-dev' to use rinkeby test net ")
 	prod := flag.Bool("prod", false, "Use '-prod' to ethereum main net")
 	url := flag.String("url", "", "Use '-url' to point to your own node")
+	dataUrl := flag.String("dataUrl", "http://127.0.0.1:7070", "Use '-dataUrl' to point to the data relays")
 	web := flag.Bool("web", false, "Use '-web' to use web frontend")
 	export := flag.Bool("export", false, "Use '-export' to export ethereum wallet info")
 	initNode := flag.Bool("init", false, "Use '-init' to initialize the node")
@@ -153,6 +154,18 @@ func main() {
 	dataContext.EthManager.EthereumPrivateKey = memguard.NewEnclave(encryptedData)
 
 	logrus.Info("Wallet unlocked")
+
+	logrus.Info("Checking for required amount in smart contract")
+
+	smartContractResult, smartContractResultError := verifySmartContract(dataContext)
+
+	if smartContractResultError != nil {
+		logrus.Fatal(smartContractResultError)
+	}
+
+	if smartContractResult != true {
+		logrus.Info("Smart contract is currently invalid check amount")
+	}
 
 	if *export == true {
 
@@ -271,4 +284,9 @@ func startWebServer(dataContext *util.DataContext) {
 	e.POST("/action/login", api.LoginAction)
 
 	e.Logger.Fatal(e.Start("127.0.0.1:9999"))
+}
+
+func verifySmartContract(dataContext util.DataContext) (bool, error) {
+
+	return true, nil
 }

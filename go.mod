@@ -3,6 +3,7 @@ module bitbucket.org/project-alkemi/book-keeper-node
 go 1.12
 
 require (
+	bitbucket.org/project-alkemi/common-pkg v0.0.0-20191113004451-98bd3f3ae973
 	github.com/allegro/bigcache v1.2.1 // indirect
 	github.com/aristanetworks/goarista v0.0.0-20191023202215-f096da5361bb // indirect
 	github.com/awnumar/memguard v0.20.1
@@ -41,6 +42,8 @@ require (
 	github.com/tyler-smith/go-bip39 v1.0.2 // indirect
 	github.com/wsddn/go-ecdh v0.0.0-20161211032359-48726bab9208 // indirect
 	golang.org/x/crypto v0.0.0-20190927123631-a832865fa7ad
+	golang.org/x/net v0.0.0-20190912160710-24e19bdeb0f2
+	google.golang.org/grpc v1.23.1
 	gopkg.in/natefinch/npipe.v2 v2.0.0-20160621034901-c1b8fa8bdcce // indirect
 	gopkg.in/olebedev/go-duktape.v3 v3.0.0-20190709231704-1e4459ed25ff // indirect
 	gopkg.in/urfave/cli.v1 v1.20.0 // indirect
