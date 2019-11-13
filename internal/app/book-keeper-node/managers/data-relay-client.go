@@ -17,14 +17,12 @@ type DataRelayClient struct {
 	DataUrl                string
 	ClientConnection       *grpc.ClientConn
 	DataRelayServiceClient *services.DataRelayServiceClient
-	AlkemiMessageQueue     *chan messages.AlkemiMessage
 }
 
-func CreateDataRelayClient(dataUrl string, rawMessageQueue *chan messages.AlkemiMessage) *DataRelayClient {
+func CreateDataRelayClient(dataUrl string) *DataRelayClient {
 
 	return &DataRelayClient{
-		DataUrl:            dataUrl,
-		AlkemiMessageQueue: rawMessageQueue,
+		DataUrl: dataUrl,
 	}
 }
 

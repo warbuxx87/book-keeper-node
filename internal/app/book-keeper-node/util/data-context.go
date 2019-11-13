@@ -6,6 +6,7 @@ import (
 )
 
 type DataContext struct {
-	Database   *gorm.DB
-	EthManager *managers.EthereumManager
+	Database        *gorm.DB
+	EthManager      *managers.EthereumManager
+	DataRelayClient *managers.DataRelayClient
 }

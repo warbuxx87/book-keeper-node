@@ -74,7 +74,7 @@ func main() {
 	dev := flag.Bool("dev", false, "Use '-dev' to use rinkeby test net ")
 	prod := flag.Bool("prod", false, "Use '-prod' to ethereum main net")
 	url := flag.String("url", "", "Use '-url' to point to your own node")
-	dataUrl := flag.String("dataUrl", "http://127.0.0.1:7070", "Use '-dataUrl' to point to the data relays")
+	dataUrl := flag.String("dataUrl", "localhost:7771", "Use '-dataUrl' to point to the data relays")
 	web := flag.Bool("web", false, "Use '-web' to use web frontend")
 	export := flag.Bool("export", false, "Use '-export' to export ethereum wallet info")
 	initNode := flag.Bool("init", false, "Use '-init' to initialize the node")
@@ -112,6 +112,10 @@ func main() {
 	dataContext.Database = databaseConnection
 	dataContext.EthManager = &ethereumManager
 
+	dataRelayClient := managers.CreateDataRelayClient(*dataUrl)
+
+	dataContext.DataRelayClient = dataRelayClient
+
 	// Check if the ethereum data model is initialized
 	ethereumDataModel, ethereumDataModelError := util.GetEthereumDataModel(dataContext.Database)
 
@@ -123,7 +127,7 @@ func main() {
 		generateWallet(&dataContext, ethereumDataModel)
 		return
 	}
-
+	
 	if ethereumDataModel.Initialized == true && *initNode == true && *forceInitNode == false {
 		logrus.Warn("Node is already initialized..")
 		logrus.Warn("If you want to reinitialize please pass the -forceInit flag")
@@ -164,14 +168,32 @@ func main() {
 	}
 
 	if smartContractResult != true {
-		logrus.Info("Smart contract is currently invalid check amount")
+		logrus.Fatal("Smart contract is currently invalid check amount")
 	}
+
+	logrus.Info("Smart contract valid proceeding")
 
 	if *export == true {
 
 		exportKeys(&dataContext)
 
 	} else {
+
+		dataRelayConnectError := dataContext.DataRelayClient.Connect()
+
+		if dataRelayConnectError != nil {
+			logrus.Fatal(dataRelayConnectError)
+		}
+
+		go dataContext.DataRelayClient.Process()
+
+		defer func() {
+			dataRelayClientDisconnectError := dataContext.DataRelayClient.Disconnect()
+
+			if dataRelayClientDisconnectError != nil {
+				logrus.Error(dataRelayClientDisconnectError)
+			}
+		}()
 
 		if *web == true {
 			startWebServer(&dataContext)
