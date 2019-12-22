@@ -12,7 +12,8 @@ pipelines:
           - apk update && apk add --no-cache ca-certificates
           - git config --global url."git@bitbucket.org:".insteadOf "https://bitbucket.org/"
           - go get -v
-          - go mod vendor && vend
+          - go get github.com/nomad-software/vend
+          - go mod vendor && vend -package go-ethereum
           - go test -v -mod=vendor cmd/$APPLICATION_NAME/main.go
           - cd cmd/$APPLICATION_NAME && CGO_ENABLED=1 GOOS=linux go build -v -mod=vendor -o $APPLICATION_NAME -a -installsuffix cgo -ldflags '-w'
 
@@ -27,7 +28,8 @@ pipelines:
             - apk update && apk add --no-cache ca-certificates
             - git config --global url."git@bitbucket.org:".insteadOf "https://bitbucket.org/"
             - go get -v
-            - go mod vendor && vend
+            - go get github.com/nomad-software/vend
+            - go mod vendor && vend -package go-ethereum
             - go test -v -mod=vendor cmd/$APPLICATION_NAME/main.go
             - cd cmd/$APPLICATION_NAME && CGO_ENABLED=1 GOOS=linux go build -v -mod=vendor -o $APPLICATION_NAME -a -installsuffix cgo -ldflags '-w'
             - echo "Uploading Build to AWS"
