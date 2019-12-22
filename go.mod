@@ -27,6 +27,7 @@ require (
 	github.com/labstack/echo-contrib v0.6.0
 	github.com/labstack/echo/v4 v4.1.8
 	github.com/mattn/go-runewidth v0.0.5 // indirect
+	github.com/nomad-software/vend v0.0.0-20190928132859-616368711f0b // indirect
 	github.com/olekukonko/tablewriter v0.0.1 // indirect
 	github.com/pborman/uuid v1.2.0 // indirect
 	github.com/pkg/errors v0.8.1 // indirect
