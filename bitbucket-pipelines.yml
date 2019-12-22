@@ -1,18 +1,103 @@
-# This is a sample build configuration for Go.
-# Check our guides at https://confluence.atlassian.com/x/5Q4SMw for more examples.
-# Only use spaces to indent your .yml configuration.
-# -----
-# You can specify a custom docker image from Docker Hub as your build environment.
-image: golang:1.12
+image:                                 golang:1.12.6-alpine
 
 pipelines:
   default:
+
     - step:
-        script: # Modify the commands below to build your repository.
-          - PACKAGE_PATH="${GOPATH}/src/bitbucket.org/${BITBUCKET_REPO_FULL_NAME}"
-          - mkdir -pv "${PACKAGE_PATH}"
-          - tar -cO --exclude-vcs --exclude=bitbucket-pipelines.yml . | tar -xv -C "${PACKAGE_PATH}"
-          - cd "${PACKAGE_PATH}"
+        name:                          "Test & Build"
+        deployment:                    test
+        script:
+          - echo "Test & Build"
+          - set -ex && apk add --no-cache gcc musl-dev git mercurial zip openssh
+          - apk update && apk add --no-cache ca-certificates
+          - git config --global url."git@bitbucket.org:".insteadOf "https://bitbucket.org/"
           - go get -v
-          - go build -v
-          - go test -v
+          - go mod vendor
+          - go test -v -mod=vendor cmd/$APPLICATION_NAME/main.go
+          - cd cmd/$APPLICATION_NAME && CGO_ENABLED=1 GOOS=linux go build -v -mod=vendor -o $APPLICATION_NAME -a -installsuffix cgo -ldflags '-w'
+
+  branches:
+    master:
+      - step:
+          name:                        "Test, Build, Upload"
+          deployment:                  test
+          script:
+            - echo "Test & Build"
+            - set -ex && apk add --no-cache gcc musl-dev git mercurial zip openssh
+            - apk update && apk add --no-cache ca-certificates
+            - git config --global url."git@bitbucket.org:".insteadOf "https://bitbucket.org/"
+            - go get -v
+            - go mod vendor
+            - go test -v -mod=vendor cmd/$APPLICATION_NAME/main.go
+            - cd cmd/$APPLICATION_NAME && CGO_ENABLED=1 GOOS=linux go build -v -mod=vendor -o $APPLICATION_NAME -a -installsuffix cgo -ldflags '-w'
+            - echo "Uploading Build to AWS"
+            - cd $BITBUCKET_CLONE_DIR
+            - zip -r application.zip .
+            - pipe:                    atlassian/aws-elasticbeanstalk-deploy:0.2.3
+              variables:
+                AWS_ACCESS_KEY_ID:     $AWS_ACCESS_KEY_ID
+                AWS_SECRET_ACCESS_KEY: $AWS_SECRET_ACCESS_KEY
+                AWS_DEFAULT_REGION:    $AWS_DEFAULT_REGION
+                APPLICATION_NAME:      '$APPLICATION_NAME'
+                COMMAND:               'upload-only'
+                ZIP_FILE:              'application.zip'
+                VERSION_LABEL:         '$APPLICATION_NAME-$BITBUCKET_BUILD_NUMBER'
+      - parallel:
+        - step:
+            name:                      "Push Documentation to Github"
+            script:
+              - echo "Update Documentation"
+              - cd $BITBUCKET_CLONE_DIR
+              - echo "Installing dependencies"
+              - apk add --nocache --update gcc musl-dev nodejs npm git mercurial openssh
+              - apk update && apk add --no-cache ca-certificates
+              - git config --global url."git@bitbucket.org:".insteadOf "https://bitbucket.org/"
+              - git config --global user.email "ryan@alkemi.ai"
+              - echo "Generating API Docs"
+              - go get -v
+              - go mod vendor
+              - go get -u github.com/swaggo/swag/cmd/swag
+              - rm -r docs/swagger/
+              - swag init -g cmd/$APPLICATION_NAME/main.go --output docs/swagger/
+              - echo "Cloning Github api-docs"
+              - cd .. && git clone git@github.com:project-alkemi/api-docs.git && cd api-docs
+              - echo "Installing spectacle"
+              - npm install -g spectacle-docs
+              - echo "Generating New Docs"
+              - rm -r $APPLICATION_NAME-api
+              - spectacle -t $APPLICATION_NAME-api $BITBUCKET_CLONE_DIR/docs/swagger/swagger.json
+              - echo "Pushing back to Github"
+              - COMMIT_MSG="API Docs $APPLICATION_NAME-$BITBUCKET_BUILD_NUMBER"
+              - echo $COMMIT_MSG
+              - git add . && git commit -m "$COMMIT_MSG" && git push
+        - step:
+            name:                      "Deploy to Staging"
+            deployment:                staging
+            script:
+            - echo "Deployment to Staging!"
+            - pipe:                    atlassian/aws-elasticbeanstalk-deploy:0.2.3
+              variables:
+                AWS_ACCESS_KEY_ID:     $AWS_ACCESS_KEY_ID
+                AWS_SECRET_ACCESS_KEY: $AWS_SECRET_ACCESS_KEY
+                AWS_DEFAULT_REGION:    $AWS_DEFAULT_REGION
+                APPLICATION_NAME:      '$APPLICATION_NAME'
+                COMMAND:               'deploy-only'
+                VERSION_LABEL:         '$APPLICATION_NAME-$BITBUCKET_BUILD_NUMBER'
+                ENVIRONMENT_NAME:      '$APPLICATION_NAME-staging'
+                WAIT:                  'true'
+      - step:
+          name:                        "Deploy to Production"
+          deployment:                  production
+          trigger:                     manual
+          script:
+            - echo "Deployment to Production!"
+            - pipe:                    atlassian/aws-elasticbeanstalk-deploy:0.2.3
+              variables:
+                AWS_ACCESS_KEY_ID:     $AWS_ACCESS_KEY_ID
+                AWS_SECRET_ACCESS_KEY: $AWS_SECRET_ACCESS_KEY
+                AWS_DEFAULT_REGION:    $AWS_DEFAULT_REGION
+                APPLICATION_NAME:      '$APPLICATION_NAME'
+                COMMAND:               'deploy-only'
+                VERSION_LABEL:         '$APPLICATION_NAME-$BITBUCKET_BUILD_NUMBER'
+                ENVIRONMENT_NAME:      '$APPLICATION_NAME-production'
+                WAIT:                  'true'

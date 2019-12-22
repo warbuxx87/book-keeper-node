@@ -11,6 +11,16 @@ import (
 	"net/http"
 )
 
+// Login godoc
+// @Summary Login and receive JWT token.
+// @Description Login endpoint to receive a JWT token to authorize against protected endpoints.
+// @Accept  json
+// @Produce  json
+// @Tags Public
+// @Param user_credentials body forms.LoginForm true "User Credentials"
+// @Success 200 {object} responses.LoginResponse ""
+// @Failure 200 {object} responses.LoginResponse ""
+// @Router /v1/login [post]
 func LoginAction(c echo.Context) error {
 
 	cc := c.(*util.EndpointContext)
