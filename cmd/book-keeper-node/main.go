@@ -14,6 +14,7 @@ import (
 	"github.com/awnumar/memguard"
 	"github.com/dgrijalva/jwt-go"
 	"github.com/getsentry/sentry-go"
+	"github.com/go-stack/stack"
 	"github.com/gorilla/sessions"
 	"github.com/jinzhu/gorm"
 	_ "github.com/jinzhu/gorm/dialects/sqlite"

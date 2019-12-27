@@ -20,6 +20,7 @@ require (
 	github.com/gballet/go-libpcsclite v0.0.0-20190607065134-2772fd86a8ff // indirect
 	github.com/getsentry/raven-go v0.2.0
 	github.com/getsentry/sentry-go v0.3.1
+	github.com/go-stack/stack v1.8.0
 	github.com/gorilla/sessions v1.2.0
 	github.com/gorilla/websocket v1.4.1 // indirect
 	github.com/huin/goupnp v1.0.0 // indirect
