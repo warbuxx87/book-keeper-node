@@ -6,6 +6,7 @@ require (
 	bitbucket.org/project-alkemi/common-pkg v0.0.0-20191113004451-98bd3f3ae973
 	github.com/allegro/bigcache v1.2.1 // indirect
 	github.com/aristanetworks/goarista v0.0.0-20191023202215-f096da5361bb // indirect
+	github.com/awnumar/memcall v0.0.0-20190930130926-11bbaffc6c8f
 	github.com/awnumar/memguard v0.20.1
 	github.com/btcsuite/btcd v0.20.0-beta // indirect
 	github.com/certifi/gocertifi v0.0.0-20190506164543-d2eda7129713 // indirect

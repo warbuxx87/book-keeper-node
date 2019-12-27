@@ -10,6 +10,7 @@ import (
 	"encoding/gob"
 	"flag"
 	"fmt"
+	"github.com/awnumar/memcall"
 	"github.com/awnumar/memguard"
 	"github.com/getsentry/sentry-go"
 	"github.com/gorilla/sessions"
