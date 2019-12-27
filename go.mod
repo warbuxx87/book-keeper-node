@@ -21,6 +21,7 @@ require (
 	github.com/getsentry/raven-go v0.2.0
 	github.com/getsentry/sentry-go v0.3.1
 	github.com/go-stack/stack v1.8.0
+	github.com/golang/protobuf v1.3.2
 	github.com/gorilla/sessions v1.2.0
 	github.com/gorilla/websocket v1.4.1 // indirect
 	github.com/huin/goupnp v1.0.0 // indirect
