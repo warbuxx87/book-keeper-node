@@ -14,8 +14,7 @@ pipelines:
           - git config --global url."git@github.com:".insteadOf "https://github.com/"
           - go get -v
           - go get github.com/nomad-software/vend
-          - vend -package go-ethereum
-          - go mod vendor
+          - go mod vendor && vend -package go-ethereum
           - go test -v -mod=vendor cmd/$APPLICATION_NAME/main.go
           - cd cmd/$APPLICATION_NAME && CGO_ENABLED=1 GOOS=linux go build -v -mod=vendor -o $APPLICATION_NAME -a -installsuffix cgo -ldflags '-w'
 
