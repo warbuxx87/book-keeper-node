@@ -8,6 +8,7 @@ import (
 	"bitbucket.org/project-alkemi/book-keeper-node/internal/app/book-keeper-node/views"
 	"encoding/base64"
 	"encoding/gob"
+	"errors"
 	"flag"
 	"fmt"
 	"github.com/awnumar/memguard"
@@ -25,6 +26,7 @@ import (
 	"os"
 	"strings"
 	"syscall"
+	"time"
 )
 
 func connectToDatabase() (*gorm.DB, error) {
@@ -239,7 +241,7 @@ func main() {
 
 			if dataRelayClientDisconnectError != nil {
 				logrus.Error(dataRelayClientDisconnectError)
-				Sentry.CaptureException(dataRelayClientDisconnectError)
+				sentry.CaptureException(dataRelayClientDisconnectError)
 			}
 		}()
 
@@ -249,6 +251,10 @@ func main() {
 			startCLI(&dataContext)
 		}
 	}
+	sentry.CaptureException(errors.New("my error"))
+	// Since sentry emits events in the background we need to make sure
+	// they are sent before we shut down
+	sentry.Flush(time.Second * 5)
 
 }
 
@@ -295,7 +301,8 @@ func generateWallet(dataContext *util.DataContext, ethereumDataModel *models.Eth
 	sentry.CaptureMessage("Please save this backup key it will not be shown again")
 	logrus.Info("Recovery Password: ", recoveryPassword)
 	// TODO: Security - this should likely not be kept in logs
-	sentry.CaptureMessage("Recovery Password: ", recoveryPassword)
+	sentry.CaptureMessage("Recovery Password: ")
+	sentry.CaptureMessage(recoveryPassword)
 }
 
 func exportKeys(dataContext *util.DataContext) {
@@ -324,7 +331,6 @@ func exportKeys(dataContext *util.DataContext) {
 func startCLI(dataContext *util.DataContext) {
 
 	logrus.Info(dataContext.EthManager.GetEthWalletBalance())
-	sentry.CaptureException(dataContext.EthManager.GetEthWalletBalance())
 
 }
 
