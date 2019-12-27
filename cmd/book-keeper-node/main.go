@@ -91,7 +91,7 @@ func main() {
 	logrus.Info("Log Level: Info")
 
 	// Set SentryUrl
-	SentryURL := ""
+	SentryURL := "https://a527130784ef4c99be5cbe7d98fc3dba@sentry.io/1867298"
 
 	sentrySetDSNError := sentry.Init(sentry.ClientOptions{
 		Dsn: SentryURL,
