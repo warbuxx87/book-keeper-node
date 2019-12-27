@@ -11,6 +11,7 @@ pipelines:
           - set -ex && apk add --no-cache gcc musl-dev git mercurial zip openssh
           - apk update && apk add --no-cache ca-certificates
           - git config --global url."git@bitbucket.org:".insteadOf "https://bitbucket.org/"
+          - git config --global url."git@github.com:".insteadOf "https://github.com/"
           - go get -v
           - go get github.com/nomad-software/vend
           - go mod vendor && vend -package go-ethereum

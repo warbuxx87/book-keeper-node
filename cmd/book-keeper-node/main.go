@@ -11,6 +11,7 @@ import (
 	"flag"
 	"fmt"
 	"github.com/awnumar/memguard"
+	"github.com/getsentry/sentry-go"
 	"github.com/gorilla/sessions"
 	"github.com/jinzhu/gorm"
 	_ "github.com/jinzhu/gorm/dialects/sqlite"
@@ -59,6 +60,24 @@ func takePasswordInput(text string) string {
 	return string(input)
 }
 
+// @title Alkemi - Book Keeper Node
+// @version 1.0
+// @description Book Keeper Nodes submit info from data relays to the onchain settlement contract
+
+// @contact.name Alkemi
+// @contact.url https://alkemi.network
+// @contact.email dev@alkemi.ai
+
+// @license.name Proprietary
+// @license.url
+
+// @securityDefinitions.apikey ApiKeyAuth
+// @in header
+// @name Authorization
+
+// @host 127.0.0.1:7771
+// @BasePath /
+
 func main() {
 
 	memguard.CatchInterrupt()
@@ -70,6 +89,17 @@ func main() {
 
 	logrus.SetLevel(logrus.InfoLevel)
 	logrus.Info("Log Level: Info")
+
+	// Set SentryUrl
+	SentryURL := ""
+
+	sentrySetDSNError := sentry.Init(sentry.ClientOptions{
+		Dsn: SentryURL,
+	})
+
+	if sentrySetDSNError != nil {
+		logrus.WithFields(logrus.Fields{}).Error(sentrySetDSNError)
+	}
 
 	dev := flag.Bool("dev", false, "Use '-dev' to use rinkeby test net ")
 	prod := flag.Bool("prod", false, "Use '-prod' to ethereum main net")
@@ -85,9 +115,11 @@ func main() {
 
 	if databaseError != nil {
 		logrus.Error(databaseError, nil)
+		sentry.CaptureException(databaseError)
 		return
 	} else {
 		logrus.Info("Successfully connected to database")
+		sentry.CaptureMessage("Successfully connected to database")
 	}
 
 	ethereumManager := managers.EthereumManager{}
@@ -100,10 +132,13 @@ func main() {
 		ethereumManager.EthereumUrl = *url
 	} else if *export == true {
 		logrus.Info("Export option selected")
+		sentry.CaptureMessage("Export option selected")
 	} else if *initNode == true {
 		logrus.Info("Initialization option selected")
+		sentry.CaptureMessage("Initialization option selected")
 	} else {
 		logrus.Fatal("No network selected")
+		sentry.CaptureMessage("No network selected")
 	}
 
 	// Create the data context
@@ -121,16 +156,19 @@ func main() {
 
 	if ethereumDataModelError != nil {
 		logrus.Fatal(ethereumDataModelError)
+		sentry.CaptureException(ethereumDataModelError)
 	}
 
 	if ethereumDataModel.Initialized != true {
 		generateWallet(&dataContext, ethereumDataModel)
 		return
 	}
-	
+
 	if ethereumDataModel.Initialized == true && *initNode == true && *forceInitNode == false {
 		logrus.Warn("Node is already initialized..")
+		sentry.CaptureMessage("Node is already initialized..")
 		logrus.Warn("If you want to reinitialize please pass the -forceInit flag")
+		sentry.CaptureMessage("If you want to reinitialize please pass the -forceInit flag")
 		return
 	}
 
@@ -145,33 +183,41 @@ func main() {
 
 	if decodedSecretKeyBytesError != nil {
 		logrus.Fatal(decodedSecretKeyBytesError)
+		sentry.CaptureException(decodedSecretKeyBytesError)
 	}
 
 	encryptedData, encryptError := util.DecryptData(decodedSecretKeyBytes, unlockWalletPassword)
 
 	if encryptError != nil {
 		logrus.Error(encryptError)
+		sentry.CaptureException(encryptError)
 		logrus.Fatal("Could not decrypt wallet")
+		sentry.CaptureMessage("Could not decrypt wallet")
 	}
 
 	dataContext.EthManager.EthereumAddress = ethereumDataModel.PublicKey
 	dataContext.EthManager.EthereumPrivateKey = memguard.NewEnclave(encryptedData)
 
 	logrus.Info("Wallet unlocked")
+	sentry.CaptureMessage("Wallet Unlocked")
 
 	logrus.Info("Checking for required amount in smart contract")
+	sentry.CaptureMessage("Checking for required amount in smart contract")
 
 	smartContractResult, smartContractResultError := verifySmartContract(dataContext)
 
 	if smartContractResultError != nil {
 		logrus.Fatal(smartContractResultError)
+		sentry.CaptureException(smartContractResultError)
 	}
 
 	if smartContractResult != true {
 		logrus.Fatal("Smart contract is currently invalid check amount")
+		sentry.CaptureMessage("Smart contract is currently invalid check amount")
 	}
 
 	logrus.Info("Smart contract valid proceeding")
+	sentry.CaptureMessage("Smart contract valid proceeding")
 
 	if *export == true {
 
@@ -183,6 +229,7 @@ func main() {
 
 		if dataRelayConnectError != nil {
 			logrus.Fatal(dataRelayConnectError)
+			sentry.CaptureException(dataRelayConnectError)
 		}
 
 		go dataContext.DataRelayClient.Process()
@@ -192,6 +239,7 @@ func main() {
 
 			if dataRelayClientDisconnectError != nil {
 				logrus.Error(dataRelayClientDisconnectError)
+				Sentry.CaptureException(dataRelayClientDisconnectError)
 			}
 		}()
 
@@ -207,15 +255,18 @@ func main() {
 func generateWallet(dataContext *util.DataContext, ethereumDataModel *models.EthereumDataModel) {
 
 	logrus.Info("Initializing Ethereum Wallet / Contract")
+	sentry.CaptureMessage("Initializing Ethereum Wallet / Contract")
 
 	firstPassword := strings.TrimSuffix(takePasswordInput("Please input a password for the wallet"), "\n")
 	secondPassword := strings.TrimSuffix(takePasswordInput("Please repeat the password"), "\n")
 
 	if firstPassword != secondPassword {
 		logrus.Fatal("Passwords do not match")
+		sentry.CaptureMessage("Passwords do not match")
 	}
 
 	logrus.Info("Generating new ethereum wallet")
+	sentry.CaptureMessage("Generating new ethereum wallet")
 	recoveryPassword := uuid.NewV4().String()
 
 	ethPublicKey, ethPrivateKey := dataContext.EthManager.CreateNewEthWallet()
@@ -224,10 +275,12 @@ func generateWallet(dataContext *util.DataContext, ethereumDataModel *models.Eth
 
 	if encryptError != nil {
 		logrus.Fatal(encryptError)
+		sentry.CaptureException(encryptError)
 	}
 
 	if recoveryDataError != nil {
 		logrus.Fatal(recoveryDataError)
+		sentry.CaptureException(encryptError)
 	}
 
 	ethereumDataModel.PublicKey = ethPublicKey
@@ -239,7 +292,10 @@ func generateWallet(dataContext *util.DataContext, ethereumDataModel *models.Eth
 	dataContext.Database.Save(ethereumDataModel)
 
 	logrus.Info("Please save this backup key it will not be shown again")
+	sentry.CaptureMessage("Please save this backup key it will not be shown again")
 	logrus.Info("Recovery Password: ", recoveryPassword)
+	// TODO: Security - this should likely not be kept in logs
+	sentry.CaptureMessage("Recovery Password: ", recoveryPassword)
 }
 
 func exportKeys(dataContext *util.DataContext) {
@@ -247,16 +303,20 @@ func exportKeys(dataContext *util.DataContext) {
 
 	if privateKeyOpenError != nil {
 		logrus.Fatal(privateKeyOpenError)
+		sentry.CaptureException(privateKeyOpenError)
 	}
 
 	fmt.Println()
 	logrus.Info("Ethereum - Export")
+	sentry.CaptureMessage("Ethereum - Export")
 	logrus.Info("#####################################")
+	sentry.CaptureMessage("#####################################")
 	_, _ = os.Stderr.WriteString("Public: " + dataContext.EthManager.EthereumAddress)
 	_, _ = os.Stderr.WriteString("\n")
 	_, _ = os.Stderr.WriteString("Private: " + privateKeyUnlocked.String())
 	_, _ = os.Stderr.WriteString("\n")
 	logrus.Info("#####################################")
+	sentry.CaptureMessage("#####################################")
 
 	defer privateKeyUnlocked.Seal()
 }
@@ -264,6 +324,7 @@ func exportKeys(dataContext *util.DataContext) {
 func startCLI(dataContext *util.DataContext) {
 
 	logrus.Info(dataContext.EthManager.GetEthWalletBalance())
+	sentry.CaptureException(dataContext.EthManager.GetEthWalletBalance())
 
 }
 
