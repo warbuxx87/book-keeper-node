@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"github.com/awnumar/memcall"
 	"github.com/awnumar/memguard"
+	"github.com/dgrijalva/jwt-go"
 	"github.com/getsentry/sentry-go"
 	"github.com/gorilla/sessions"
 	"github.com/jinzhu/gorm"
