@@ -5,10 +5,25 @@ import (
 	"crypto/cipher"
 	"crypto/rand"
 	"crypto/sha512"
+	"encoding/json"
 	"fmt"
+	log "github.com/sirupsen/logrus"
 	"golang.org/x/crypto/bcrypt"
 	"io"
+	"io/ioutil"
+	"os"
+	"path/filepath"
 )
+
+type Configuration struct {
+	ListenIp       string
+	ListenPort     int
+	SentryUrl      string
+	RegisterKey    string
+	CheckInTimeout int
+	// 0 = Info, 1 = Debug
+	LogLevel int
+}
 
 type ActionResult struct {
 }
@@ -88,6 +103,60 @@ func DecryptData(data []byte, passphrase string) ([]byte, error) {
 	}
 	return plainText, nil
 
+}
+
+func LoadConfigurationFile(filename string) (*Configuration, error) {
+	configPath, err := resolveConfigPath(filename)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := os.Stat(configPath); err != nil {
+		if err := generateDefaultConfig(filename); err != nil {
+			return nil, err
+		}
+	}
+	log.Printf("Loading configuration from %s", configPath)
+	configuration := Configuration{}
+	data, err := ioutil.ReadFile(configPath)
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(data, &configuration); err != nil {
+		return nil, err
+	}
+	return &configuration, nil
+}
+
+func resolveConfigPath(filename string) (string, error) {
+	wd, err := os.Getwd()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(wd, "configs", filename), nil
+}
+
+func generateDefaultConfig(filename string) error {
+	configPath, err := resolveConfigPath(filename)
+	if err != nil {
+		return err
+	}
+	cfg := defaultConfig()
+	data, err := json.MarshalIndent(cfg, "", "\t")
+	if err != nil {
+		return err
+	}
+	return ioutil.WriteFile(configPath, data, 0664)
+}
+
+func defaultConfig() *Configuration {
+	return &Configuration{
+		ListenIp:       "127.0.0.1",
+		ListenPort:     7070,
+		SentryUrl:      "",
+		RegisterKey:    "registerme",
+		CheckInTimeout: 30,
+		LogLevel:       1,
+	}
 }
 
 func ShowBanner() {

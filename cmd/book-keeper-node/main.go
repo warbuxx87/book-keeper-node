@@ -372,7 +372,7 @@ func startWebServer(dataContext *util.DataContext) {
 	e.GET("/action/logout", api.LogoutAction)
 	e.POST("/action/login", api.LoginAction)
 
-	e.Logger.Fatal(e.Start("127.0.0.1:9999"))
+	e.Logger.Fatal(e.Start("127.0.0.1:7070"))
 }
 
 func verifySmartContract(dataContext util.DataContext) (bool, error) {
